@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# Output directories (generated files)
+schema-docs/
+test-output/
+*-output/
+
+# Generated documentation files
+schema_documentation.md
+schema_diagram.mmd
+schema_diagram.puml
+schema.json
+schema.yaml
+
+# But keep README.md and example files
+!README.md
+!examples/**/*.ttl
+!examples/**/*.rdf
+!examples/**/*.owl
+!examples/**/*.jsonld
+!examples/**/*.nt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
