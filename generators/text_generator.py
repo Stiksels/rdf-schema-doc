@@ -28,7 +28,7 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
-def generate_text_documentation(ontology: OntologySchema, output_path: Path) -> None:
+def generate_text_documentation(ontology: OntologySchema, output_path: Path, custom_name: Optional[str] = None) -> None:
     """
     Generate Markdown documentation from ontology schema.
     
@@ -41,7 +41,7 @@ def generate_text_documentation(ontology: OntologySchema, output_path: Path) -> 
     lines = []
     
     # Title
-    ontology_name = ontology.name or "RDF Ontology"
+    ontology_name = custom_name or ontology.name or "RDF Ontology"
     lines.append(f"# {ontology_name} Schema Documentation\n")
     lines.append(f"*Generated ontology documentation*\n")
     
@@ -62,19 +62,36 @@ def generate_text_documentation(ontology: OntologySchema, output_path: Path) -> 
     # Table of Contents
     lines.append("## Table of Contents\n")
     lines.append("- [Overview](#overview)")
+    if ontology.namespaces:
+        lines.append("- [Namespaces](#namespaces)")
+    lines.append("- [Index](#index)")
+    lines.append("- [Relationships](#relationships)")
     lines.append("- [Classes](#classes)")
     for class_name in sorted(ontology.classes.keys()):
         anchor = class_name.lower().replace(' ', '-').replace('_', '-').replace(':', '-')
         lines.append(f"  - [{class_name}](#{anchor})")
-    lines.append("- [Relationships](#relationships)")
-    lines.append("- [Index](#index)\n")
+    lines.append("")
     
-    # Classes Section
-    lines.append("## Classes\n")
+    # Namespaces Section
+    if ontology.namespaces:
+        lines.append("## Namespaces\n")
+        lines.append("The following namespace prefixes are used in this ontology:\n")
+        lines.append("| Prefix | URI |")
+        lines.append("|--------|-----|")
+        for prefix in sorted(ontology.namespaces.keys()):
+            uri = ontology.namespaces[prefix]
+            lines.append(f"| `{prefix}` | `{uri}` |")
+        lines.append("")
     
+    # Index Section
+    lines.append("## Index\n")
+    lines.append("### Classes\n")
     for class_name in sorted(ontology.classes.keys()):
         class_schema = ontology.classes[class_name]
-        lines.extend(_generate_class_section(class_schema, ontology))
+        prop_count = len(class_schema.properties)
+        desc = f" - {class_schema.description}" if class_schema.description else ""
+        lines.append(f"- **{class_name}** ({prop_count} properties){desc}")
+    lines.append("")
     
     # Relationships Section
     all_relationships = ontology.get_all_relationships()
@@ -91,26 +108,12 @@ def generate_text_documentation(ontology: OntologySchema, output_path: Path) -> 
             )
         lines.append("")
     
-    # Index Section
-    lines.append("## Index\n")
-    lines.append("### Classes\n")
-    for class_name in sorted(ontology.classes.keys()):
-        class_schema = ontology.classes[class_name]
-        prop_count = len(class_schema.properties)
-        desc = f" - {class_schema.description}" if class_schema.description else ""
-        lines.append(f"- **{class_name}** ({prop_count} properties){desc}")
-    lines.append("")
+    # Classes Section (moved to end)
+    lines.append("## Classes\n")
     
-    lines.append("### Properties\n")
     for class_name in sorted(ontology.classes.keys()):
         class_schema = ontology.classes[class_name]
-        if class_schema.properties:
-            lines.append(f"\n#### {class_name}\n")
-            for prop in sorted(class_schema.properties, key=lambda p: p.name):
-                type_str = prop.property_type.value
-                desc_str = f" - {prop.description}" if prop.description else ""
-                range_str = prop.range
-                lines.append(f"- `{prop.name}`: {type_str} → {range_str}{desc_str}")
+        lines.extend(_generate_class_section(class_schema, ontology))
     
     # Write to file
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -124,9 +127,8 @@ def _generate_class_section(class_schema: ClassSchema, ontology: OntologySchema)
     """Generate documentation section for a single OWL class."""
     lines = []
     
-    # Class header
-    anchor = class_schema.name.lower().replace(' ', '-').replace('_', '-').replace(':', '-')
-    lines.append(f"### {class_schema.name} {{#{anchor}}}\n")
+    # Class header (anchor is auto-generated from heading in most Markdown processors)
+    lines.append(f"### {class_schema.name}\n")
     
     # Class description
     if class_schema.description:
@@ -152,14 +154,17 @@ def _generate_class_section(class_schema: ClassSchema, ontology: OntologySchema)
     
     # Properties table
     if class_schema.properties:
-        lines.append("| Property Name | Type | Range | Description |")
-        lines.append("|---------------|------|-------|-------------|")
+        lines.append("| Property Name | Type | Domain | Range | Description |")
+        lines.append("|---------------|------|--------|-------|-------------|")
         
         for prop in sorted(class_schema.properties, key=lambda p: p.name):
             type_str = prop.property_type.value
             desc_str = prop.description or ""
             # Escape pipe characters in description
             desc_str = desc_str.replace('|', '\\|')
+            
+            # Format domain(s) - show all domains if property has multiple
+            domain_str = ", ".join(prop.domains) if prop.domains else "-"
             
             # Add cardinality if available
             range_str = prop.range
@@ -168,7 +173,7 @@ def _generate_class_section(class_schema: ClassSchema, ontology: OntologySchema)
                 max_str = str(prop.max_cardinality) if prop.max_cardinality is not None else "*"
                 range_str += f" [{min_str}..{max_str}]"
             
-            lines.append(f"| {prop.name} | {type_str} | {range_str} | {desc_str} |")
+            lines.append(f"| {prop.name} | {type_str} | {domain_str} | {range_str} | {desc_str} |")
         
         lines.append("")
     else:

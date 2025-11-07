@@ -61,7 +61,7 @@ def process_rdf_file(config: Config) -> None:
     # Generate outputs
     if 'text' in config.output_formats:
         output_path = config.output_dir / 'schema_documentation.md'
-        generate_text_documentation(ontology, output_path)
+        generate_text_documentation(ontology, output_path, custom_name=config.ontology_name)
     
     if 'uml' in config.output_formats:
         puml_path = config.output_dir / 'schema_diagram.puml'

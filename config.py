@@ -14,6 +14,7 @@ class Config:
     input_format: Optional[str] = None  # 'turtle', 'xml', 'json-ld', 'nt', or None for auto-detect
     output_dir: Path = Path("./schema-docs")
     output_formats: List[str] = None  # ['text', 'uml', 'json', 'yaml']
+    ontology_name: Optional[str] = None  # Custom name for the ontology (overrides extracted name)
     
     def __post_init__(self):
         """Normalize paths and set defaults."""

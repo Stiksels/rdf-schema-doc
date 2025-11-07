@@ -37,7 +37,13 @@ except ImportError:
     default=['text', 'uml', 'json', 'yaml'],
     help='Output formats to generate (can specify multiple times). Default: text, uml, json, yaml'
 )
-def main(input: Path, input_format: Optional[str], output_dir: Path, formats: tuple) -> None:
+@click.option(
+    '--ontology-name',
+    type=str,
+    default=None,
+    help='Custom name for the ontology (overrides extracted name from URI)'
+)
+def main(input: Path, input_format: Optional[str], output_dir: Path, formats: tuple, ontology_name: Optional[str]) -> None:
     """
     Generate RDF OWL ontology documentation from RDF files.
     
@@ -53,7 +59,8 @@ def main(input: Path, input_format: Optional[str], output_dir: Path, formats: tu
         input_path=input,
         input_format=input_format,
         output_dir=output_dir,
-        output_formats=formats_list
+        output_formats=formats_list,
+        ontology_name=ontology_name
     )
     
     # Import here to avoid circular imports

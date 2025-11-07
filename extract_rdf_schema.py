@@ -115,7 +115,13 @@ def parse_rdf_ontology(file_path: Path, file_format: Optional[str] = None) -> On
     if not ontology_name:
         ontology_name = file_path.stem
     
-    ontology = OntologySchema(name=ontology_name, uri=ontology_uri)
+    # Extract namespaces
+    namespaces = {}
+    for prefix, namespace in graph.namespaces():
+        if prefix:  # Only include non-empty prefixes
+            namespaces[prefix] = str(namespace)
+    
+    ontology = OntologySchema(name=ontology_name, uri=ontology_uri, namespaces=namespaces)
     
     # Extract classes
     logger.info("Extracting classes...")

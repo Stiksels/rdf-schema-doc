@@ -98,6 +98,7 @@ class OntologySchema:
     classes: Dict[str, ClassSchema] = field(default_factory=dict)
     properties: Dict[str, PropertySchema] = field(default_factory=dict)  # All properties by name
     relationships: List[Relationship] = field(default_factory=list)
+    namespaces: Dict[str, str] = field(default_factory=dict)  # Prefix -> URI mapping
     
     def add_class(self, class_schema: ClassSchema) -> None:
         """Add a class to the ontology."""
